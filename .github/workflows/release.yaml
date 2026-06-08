@@ -1,0 +1,106 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+      tokenizers_proto_version:
+        required: true
+permissions:
+  contents: write
+env:
+  PROTOC_VERSION: "34.1"
+  LLVM_VERSION: "21"
+  LLVM_TOOLCHAIN: llvm-21-x86_64-linux-essentials-116
+
+jobs:
+  build-mingw-msys2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          ref: v${{ inputs.version }}
+      - name: install packages
+        run: |
+          sudo apt update
+          sudo apt install -y unzip
+      - name: install protoc
+        run: |
+          PROTOC_ZIP="protoc-${{ env.PROTOC_VERSION }}-linux-x86_64.zip"
+          curl -LO "https://github.com/protocolbuffers/protobuf/releases/download/v${{ env.PROTOC_VERSION }}/$PROTOC_ZIP"
+          unzip $PROTOC_ZIP -d $HOME/.protoc
+          echo "$HOME/.protoc/bin" >> $GITHUB_PATH
+      - name: install msys & llvm
+        run: |
+          curl -L "https://download-cdn.jetbrains.com/kotlin/native/msys2-mingw-w64-x86_64-2.tar.gz" | tar -xzf - &
+          curl -L "https://download-cdn.jetbrains.com/kotlin/native/resources/llvm/${{ env.LLVM_VERSION }}-x86_64-linux/${{ env.LLVM_TOOLCHAIN }}.tar.gz" | tar -xzf - & 
+          wait
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnullvm
+      - name: build
+        env:
+          CC: ${{ github.workspace }}/kmp.sh
+          CXX: ${{ github.workspace }}/kmp.sh
+          AR: ${{ github.workspace }}/${{ env.LLVM_TOOLCHAIN }}/bin/llvm-ar
+        run: |
+          chmod 555 "${{ github.workspace }}/kmp.sh"
+          cargo build --target x86_64-pc-windows-gnullvm
+      - name: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: x86_64-pc-windows-gnullvm
+          path: |
+            target/x86_64-pc-windows-gnullvm/release/libtokenizers_proto.a
+  pack:
+    runs-on: macos-latest
+    needs:
+      - build-mingw-msys2
+    env:
+      RUST_RUNTIMES: "aarch64-darwin aarch64-linux-gnu aarch64-windows x86_64-darwin x86_64-linux-gnu x86_64-windows"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          ref: v${{ inputs.version }}
+      - name: jextract
+        run: |
+          curl -L "https://download.java.net/java/early_access/jextract/22/6/openjdk-22-jextract+6-47_linux-x64_bin.tar.gz" |
+          tar -xzf -
+          xattr -r -d com.apple.quarantine ./jextract-22
+          ./jextract-22/bin/jextract --output ./src/jvmMain/java -t io.github.ignaciodelatorrearias.huggingface.tokenizers.internal -l tokenizers_proto ./tokenizers_proto/tokenizers_proto.h
+      - name: Setup Java (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: download binaries
+        run: |
+          read -a rust_runtimes <<< "${{ env.RUST_RUNTIMES }}"
+          for runtime in "${rust_runtimes[@]}"
+          do
+              mkdir -p ./natives/${runtime}
+              curl -L "https://github.com/IgnaciodelaTorreArias/tokenizers_proto/releases/download/v${{ inputs.my_rust_protos_version }}/${runtime}.tar.gz" |
+              tar -xzf - -C ./natives/${runtime}
+          done
+          mkdir -p src/jvmMain/resources/jne/macos/aarch64 && cp ./natives/aarch64-darwin/libtokenizers_proto.dylib src/jvmMain/resources/jne/macos/aarch64
+          mkdir -p src/jvmMain/resources/jne/linux/aarch64 && cp ./natives/aarch64-linux-gnu/libtokenizers_proto.so src/jvmMain/resources/jne/linux/aarch64
+          mkdir -p src/jvmMain/resources/jne/windows/aarch64 && cp ./natives/aarch64-windows/tokenizers_proto.dll src/jvmMain/resources/jne/windows/aarch64
+          mkdir -p src/jvmMain/resources/jne/macos/x86_64 && cp ./natives/x86_64-darwin/libtokenizers_proto.dylib src/jvmMain/resources/jne/macos/x86_64
+          mkdir -p src/jvmMain/resources/jne/linux/x86_64 && cp ./natives/x86_64-linux-gnu/libtokenizers_proto.so src/jvmMain/resources/jne/linux/x86_64
+          mkdir -p src/jvmMain/resources/jne/windows/x86_64 && cp ./natives/x86_64-windows/tokenizers_proto.dll src/jvmMain/resources/jne/windows/x86_64
+      - uses: actions/download-artifact@v8
+        with:
+          path: natives
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+      - name: Build with Gradle
+        run: ./gradlew publishToMavenCentral
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALUSERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALPASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYPASSWORD }}

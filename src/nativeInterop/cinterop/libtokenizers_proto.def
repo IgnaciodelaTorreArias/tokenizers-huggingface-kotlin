@@ -1,0 +1,16 @@
+headers = tokenizers_proto.h
+package = io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop
+
+compilerOpts = -Itokenizers_proto/
+
+staticLibraries = libtokenizers_proto.a
+libraryPaths.mingw = natives/x86_64-pc-windows-gnullvm/
+linkerOpts.mingw = -lntdll
+libraryPaths.linux_x64 = natives/x86_64-linux-gnu/
+libraryPaths.linux_arm64 = natives/aarch64-linux-gnu/
+libraryPaths.osx = natives/aarch64-darwin/
+---
+struct lib_tokenizers_PreTokenizedString{};
+struct lib_tokenizers_NormalizerWrapper{};
+struct lib_tokenizers_PreTokenizerWrapper{};
+struct lib_tokenizers_Tokenizer{};
