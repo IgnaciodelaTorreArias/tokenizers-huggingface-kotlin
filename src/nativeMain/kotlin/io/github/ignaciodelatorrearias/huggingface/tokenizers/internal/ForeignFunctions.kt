@@ -3,28 +3,20 @@ package io.github.ignaciodelatorrearias.huggingface.tokenizers.internal
 import com.squareup.wire.Message
 import com.squareup.wire.ProtoAdapter
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.*
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.errors.*
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.errors.Error
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.errors.throwErrors
 import kotlinx.cinterop.*
 import platform.posix.*
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun throwErrors(status: Int, outPtr: CPointer<UByteVar>?, outLen: size_t){
-    var callStatus = CallStatus.fromValue(status)
     var details: String = ""
     if (status > 0) {
         val resultBytes = outPtr!!.readBytes(outLen.toInt())
         details = Error.ADAPTER.decode(resultBytes).details
         lib_tokenizers_free_buffer(outPtr, outLen)
     }
-    when (callStatus) {
-        CallStatus.OK -> return
-        CallStatus.DECODE_ERROR -> throw IllegalStateException("Decode error")
-        CallStatus.INVALID_ARGUMENTS_DETAILS,
-        CallStatus.INVALID_ARGUMENTS -> throw IllegalArgumentException(details)
-        CallStatus.UNKNOWN_ENUM_VALUE -> throw IndexOutOfBoundsException()
-        CallStatus.EMPTY_PARAMS -> throw IllegalArgumentException("A required field is not present")
-        else -> throw IndexOutOfBoundsException("Unknown Status: $status, Details?: $details")
-    }
+    throwErrors(status, details)
 }
 
 @OptIn(ExperimentalForeignApi::class)

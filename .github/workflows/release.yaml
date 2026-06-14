@@ -8,14 +8,18 @@ on:
         required: true
 permissions:
   contents: write
-env:
-  PROTOC_VERSION: "34.1"
-  LLVM_VERSION: "21"
-  LLVM_TOOLCHAIN: llvm-21-x86_64-linux-essentials-116
 
 jobs:
   build-mingw-msys2:
     runs-on: ubuntu-latest
+    env:
+      PROTOC_VERSION: "35.0"
+      LLVM_VERSION: "21"
+      LLVM_TOOLCHAIN: "llvm-21-x86_64-linux-essentials-116"
+      CC: "${{ github.workspace }}/kmp.sh"
+      CXX: "${{ github.workspace }}/kmp.sh"
+      AR: "${{ github.workspace }}/${{ env.LLVM_TOOLCHAIN }}/bin/llvm-ar"
+      FLAGS: RUSTFLAGS="-C linker=${{ env.CC }} -C link-arg=--target=x86_64-w64-windows-gnu -C link-arg=-fuse-ld=${{ github.workspace }}/${{ env.LLVM_TOOLCHAIN }}/bin/lld"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,17 +44,13 @@ jobs:
         with:
           targets: x86_64-pc-windows-gnullvm
       - name: build
-        env:
-          CC: ${{ github.workspace }}/kmp.sh
-          CXX: ${{ github.workspace }}/kmp.sh
-          AR: ${{ github.workspace }}/${{ env.LLVM_TOOLCHAIN }}/bin/llvm-ar
         run: |
           chmod 555 "${{ github.workspace }}/kmp.sh"
-          cargo build --target x86_64-pc-windows-gnullvm
+          ${{ env.FLAGS }} cargo build --release --target x86_64-pc-windows-gnullvm
       - name: upload
         uses: actions/upload-artifact@v7
         with:
-          name: x86_64-pc-windows-gnullvm
+          name: x86_64-windows-gnullvm
           path: |
             target/x86_64-pc-windows-gnullvm/release/libtokenizers_proto.a
   pack:
@@ -66,11 +66,11 @@ jobs:
           ref: v${{ inputs.version }}
       - name: jextract
         run: |
-          curl -L "https://download.java.net/java/early_access/jextract/22/6/openjdk-22-jextract+6-47_linux-x64_bin.tar.gz" |
+          curl -L "https://download.java.net/java/early_access/jextract/25/2/openjdk-25-jextract+2-4_macos-aarch64_bin.tar.gz" |
           tar -xzf -
           xattr -r -d com.apple.quarantine ./jextract-22
           ./jextract-22/bin/jextract --output ./src/jvmMain/java -t io.github.ignaciodelatorrearias.huggingface.tokenizers.internal -l tokenizers_proto ./tokenizers_proto/tokenizers_proto.h
-      - name: Setup Java (Temurin)
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin

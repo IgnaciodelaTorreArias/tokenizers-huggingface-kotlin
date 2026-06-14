@@ -66,7 +66,7 @@ mavenPublishing {
         name.set("Hugging Face Tokenizers")
         description.set("Kotlin multiplatform bindings for huggingface's tokenizers library")
         inceptionYear.set("2026")
-        url.set("https://github.com/IgnaciodelaTorreArias/huggingface-tokenizers-kmp/")
+        url.set("https://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin/")
         licenses {
             license {
                 name.set("The Apache License, Version 2.0")
@@ -82,9 +82,9 @@ mavenPublishing {
             }
         }
         scm {
-            url.set("https://github.com/IgnaciodelaTorreArias/huggingface-tokenizers-kmp/")
-            connection.set("scm:git:git://github.com/IgnaciodelaTorreArias/huggingface-tokenizers-kmp.git")
-            developerConnection.set("scm:git:ssh://git@github.com/IgnaciodelaTorreArias/huggingface-tokenizers-kmp.git")
+            url.set("https://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin/")
+            connection.set("scm:git:git://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin.git")
+            developerConnection.set("scm:git:ssh://git@github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin.git")
         }
     }
     signAllPublications()

@@ -14,7 +14,7 @@ class PipelineString: ForeignInstance {
     }
     /**
      * Use this method to see the current state of the [PipelineString] after transformations
-     * Returns a collection of splits (string, (UInt64, UInt64)?), each of them being a slice of the original string
+     * @return A collection of splits (string, (UInt64, UInt64)?), each of them being a slice of the original string
      */
     fun getSplits(offsetReferential: OffsetReferential, offsetType: OffsetType, includeOffsets: Boolean):
             List<Pair<String, Offsets?>>
