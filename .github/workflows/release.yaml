@@ -21,8 +21,8 @@ jobs:
         run: |
           curl -L "https://download.java.net/java/early_access/jextract/25/2/openjdk-25-jextract+2-4_macos-aarch64_bin.tar.gz" |
           tar -xzf -
-          xattr -r -d com.apple.quarantine ./jextract-22
-          ./jextract-22/bin/jextract --output ./src/jvmMain/java -t io.github.ignaciodelatorrearias.huggingface.tokenizers.internal -l tokenizers_proto ./tokenizers_proto/tokenizers_proto.h
+          xattr -r -d com.apple.quarantine ./jextract-25
+          ./jextract-25/bin/jextract --output ./src/jvmMain/java -t io.github.ignaciodelatorrearias.huggingface.tokenizers.internal -l tokenizers_proto ./tokenizers_proto/tokenizers_proto.h
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
