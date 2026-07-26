@@ -4,6 +4,8 @@ on:
     inputs:
       version:
         required: true
+      my_rust_protos_version:
+        required: true
 permissions:
   contents: write
 
