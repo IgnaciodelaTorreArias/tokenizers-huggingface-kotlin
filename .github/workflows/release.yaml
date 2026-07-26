@@ -4,59 +4,12 @@ on:
     inputs:
       version:
         required: true
-      tokenizers_proto_version:
-        required: true
 permissions:
   contents: write
 
 jobs:
-  build-mingw-msys2:
-    runs-on: ubuntu-latest
-    env:
-      PROTOC_VERSION: "35.0"
-      LLVM_VERSION: "21"
-      LLVM_TOOLCHAIN: "llvm-21-x86_64-linux-essentials-116"
-      CC: "${{ github.workspace }}/kmp.sh"
-      CXX: "${{ github.workspace }}/kmp.sh"
-      AR: "${{ github.workspace }}/${{ env.LLVM_TOOLCHAIN }}/bin/llvm-ar"
-      FLAGS: RUSTFLAGS="-C linker=${{ env.CC }} -C link-arg=--target=x86_64-w64-windows-gnu -C link-arg=-fuse-ld=${{ github.workspace }}/${{ env.LLVM_TOOLCHAIN }}/bin/lld"
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-          ref: v${{ inputs.version }}
-      - name: install packages
-        run: |
-          sudo apt update
-          sudo apt install -y unzip
-      - name: install protoc
-        run: |
-          PROTOC_ZIP="protoc-${{ env.PROTOC_VERSION }}-linux-x86_64.zip"
-          curl -LO "https://github.com/protocolbuffers/protobuf/releases/download/v${{ env.PROTOC_VERSION }}/$PROTOC_ZIP"
-          unzip $PROTOC_ZIP -d $HOME/.protoc
-          echo "$HOME/.protoc/bin" >> $GITHUB_PATH
-      - name: install msys & llvm
-        run: |
-          curl -L "https://download-cdn.jetbrains.com/kotlin/native/msys2-mingw-w64-x86_64-2.tar.gz" | tar -xzf - &
-          curl -L "https://download-cdn.jetbrains.com/kotlin/native/resources/llvm/${{ env.LLVM_VERSION }}-x86_64-linux/${{ env.LLVM_TOOLCHAIN }}.tar.gz" | tar -xzf - & 
-          wait
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-gnullvm
-      - name: build
-        run: |
-          chmod 555 "${{ github.workspace }}/kmp.sh"
-          ${{ env.FLAGS }} cargo build --release --target x86_64-pc-windows-gnullvm
-      - name: upload
-        uses: actions/upload-artifact@v7
-        with:
-          name: x86_64-windows-gnullvm
-          path: |
-            target/x86_64-pc-windows-gnullvm/release/libtokenizers_proto.a
   pack:
     runs-on: macos-latest
-    needs:
-      - build-mingw-msys2
     env:
       RUST_RUNTIMES: "aarch64-darwin aarch64-linux-gnu aarch64-windows x86_64-darwin x86_64-linux-gnu x86_64-windows"
     steps:
@@ -91,9 +44,6 @@ jobs:
           mkdir -p src/jvmMain/resources/jne/macos/x86_64 && cp ./natives/x86_64-darwin/libtokenizers_proto.dylib src/jvmMain/resources/jne/macos/x86_64
           mkdir -p src/jvmMain/resources/jne/linux/x86_64 && cp ./natives/x86_64-linux-gnu/libtokenizers_proto.so src/jvmMain/resources/jne/linux/x86_64
           mkdir -p src/jvmMain/resources/jne/windows/x86_64 && cp ./natives/x86_64-windows/tokenizers_proto.dll src/jvmMain/resources/jne/windows/x86_64
-      - uses: actions/download-artifact@v8
-        with:
-          path: natives
       - name: Make gradlew executable
         run: chmod +x ./gradlew
       - name: Build with Gradle

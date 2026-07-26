@@ -3,12 +3,12 @@ package = io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinter
 
 compilerOpts = -Itokenizers_proto/
 
-staticLibraries = libtokenizers_proto.a
-libraryPaths.mingw = natives/x86_64-windows-gnullvm/
-linkerOpts.mingw = -lntdll
+staticLibraries.mingw_x64 = tokenizers_proto.dll
+libraryPaths.mingw_x64 = natives/x86_64-windows/
+
+staticLibraries.linux = libtokenizers_proto.so
 libraryPaths.linux_x64 = natives/x86_64-linux-gnu/
 libraryPaths.linux_arm64 = natives/aarch64-linux-gnu/
-libraryPaths.osx = natives/aarch64-darwin/
 ---
 struct lib_tokenizers_PreTokenizedString{};
 struct lib_tokenizers_NormalizerWrapper{};

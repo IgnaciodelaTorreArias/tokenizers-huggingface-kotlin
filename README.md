@@ -6,8 +6,8 @@ Kotlin Multiplatform bindings for [huggingface/tokenizers](https://github.com/hu
 
 - linux-arm64
 - linux-x64
-- osx-arm64
-- osx-x64
+- osx-arm64 (only JVM)
+- osx-x64 (only JVM)
 - win-x64
 - win-arm64
 
@@ -36,7 +36,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.ignaciodelatorrearias:huggingface-tokenizers-jvm:0.0.231")
+    implementation("io.github.ignaciodelatorrearias:huggingface-tokenizers-jvm:0.2.31")
 }
 
 kotlin {
@@ -106,13 +106,13 @@ java --enable-native-access=ALL-UNNAMED -jar .\build\libs\example-1.0-SNAPSHOT-a
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 plugins {
     kotlin("multiplatform") version "2.4.0"
+    id("io.github.ignaciodelatorrearias.ferrus-nexus-extract") version "0.0.1"
 }
 
 group = "com.example"
 version = "1.0-SNAPSHOT"
 
 repositories {
-    mavenLocal()
     mavenCentral()
 }
 
@@ -130,7 +130,7 @@ kotlin {
     sourceSets {
         val commonMain by getting {
             dependencies {
-                implementation("io.github.ignaciodelatorrearias:huggingface-tokenizers:0.0.231")
+                implementation("io.github.ignaciodelatorrearias:huggingface-tokenizers:0.2.31")
             }
         }
     }

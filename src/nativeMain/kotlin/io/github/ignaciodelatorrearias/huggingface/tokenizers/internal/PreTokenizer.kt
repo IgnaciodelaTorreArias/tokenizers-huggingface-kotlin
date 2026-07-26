@@ -1,30 +1,21 @@
 package io.github.ignaciodelatorrearias.huggingface.tokenizers.internal
 
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_new_pre_tokenizer_wrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_pre_tokenize
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_free_pre_tokenizer_wrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pretokenizers.*
+import io.github.ignaciodelatorrearias.ferrusnexus.NativePointer
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pretokenizers.PreTokenizeParams
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pretokenizers.PreTokenizerWrapper
 
-import kotlinx.cinterop.*
-
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun newPreTokenizerWrapper(preTokenizerWrapper: PreTokenizerWrapper): NativePointer {
-    return NativePointer(createNewArgsResult(
+internal actual fun newPreTokenizerWrapper(preTokenizerWrapper: PreTokenizerWrapper): NativePointer =
+    libTokenizer.createNewArgsResult(
         preTokenizerWrapper,
-        ::lib_tokenizers_new_pre_tokenizer_wrapper as CreateNewArgsResultType
-    ))
-}
+        "lib_tokenizers_new_pre_tokenizer_wrapper"
+    )
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun preTokenize(ptr: NativePointer?, preTokenizeParams: PreTokenizeParams) {
-    methodArgsResult(
+internal actual fun preTokenize(ptr: NativePointer?, preTokenizeParams: PreTokenizeParams) =
+    libTokenizer.methodArgsResult(
         ptr,
         preTokenizeParams,
-        ::lib_tokenizers_pre_tokenize as MethodArgsResultType
+        "lib_tokenizers_pre_tokenize"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun freePreTokenizerWrapper(ptr: NativePointer) {
-    lib_tokenizers_free_pre_tokenizer_wrapper((ptr.ptr as COpaquePointer).reinterpret())
-}
+internal actual fun freePreTokenizerWrapper(ptr: NativePointer) =
+    libTokenizer.freeInstance(ptr, "lib_tokenizers_free_pre_tokenizer_wrapper")

@@ -1,32 +1,36 @@
 package io.github.ignaciodelatorrearias.huggingface.tokenizers
 
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.*
+import io.github.ignaciodelatorrearias.ferrusnexus.ForeignInstance
+import io.github.ignaciodelatorrearias.ferrusnexus.NativePointer
+import io.github.ignaciodelatorrearias.ferrusnexus.getAddress
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.decoders.DecoderWrapper
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.errors.*
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.*
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.decoders.DecoderWrapperParams
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.processors.ProcessorWrapperParams
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.tokenizer.*
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.models.ModelWrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.trainers.TrainerWrapper
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.normalizers.Normalizer
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.pretokenizers.PreTokenizer
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.processors.PostProcessorWrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.processors.ProcessorWrapperParams
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.decoders.DecoderWrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.decoders.DecoderWrapperParams
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.tokenizer.truncation.TruncationParams
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.tokenizer.padding.PaddingParams
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.tokenizer.Encoding
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.tokenizer.padding.PaddingParams
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.tokenizer.truncation.TruncationParams
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.trainers.AddedToken
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.trainers.TrainerWrapper
 import kotlin.jvm.JvmOverloads
 
-class Tokenizer: ForeignInstance {
-    internal constructor(ptr: NativePointer): super() {
+class Tokenizer : ForeignInstance {
+    internal constructor(ptr: NativePointer) : super() {
         instancePtr = ptr
     }
+
     /**
      * Loads a tokenizer from a JSON file
      * @param path A path to a local JSON file representing a previously serialized Tokenizer
      * @throws [TokenizerLoadFileException]
      *
-     * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc).
+     * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc.).
      *
      * This indicates an issue with the library, please open an issue at https://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin
      */
@@ -34,16 +38,18 @@ class Tokenizer: ForeignInstance {
     constructor(path: String) {
         instancePtr = tokenizerFromFile(TokenizerFromFile(file_ = path))
     }
+
     override fun freeFunc(): (NativePointer) -> Unit {
         return ::freeTokenizer
     }
+
     /**
      * Trains a Tokenizer and saves it as a JSON file.
      *
      * @param files A collection of paths to local files to use as training data
      * @param savePath The path in which the JSON file should be saved
      * @param model Trained algorithm that defines how text is split into tokens
-     * @param trainer A trainer has the responsibility to train a model. We feed it with lines/sentences and then it can train the given Model
+     * @param trainer A trainer has the responsibility to train a model. We feed it with lines/sentences, and then it can train the given Model
      */
     class Builder(
         private val files: List<String>,
@@ -58,20 +64,28 @@ class Tokenizer: ForeignInstance {
         private var decoders: List<DecoderWrapper>? = null
         private var truncation: TruncationParams? = null
         private var padding: PaddingParams? = null
-        /** Whether the JSON file should be saved with a pretty more human readable format */
+
+        /** Whether the JSON file should be saved with a pretty more human-readable format */
         fun pretty(value: Boolean) = apply { pretty = value }
+
         /** Takes care of pre-processing strings */
         fun normalizer(value: Normalizer) = apply { normalizer = value }
+
         /** The pre tokenizer is in charge of doing the pre-segmentation step. It splits the given string in multiple substrings, keeping track of the offsets of said substrings */
         fun preTokenizer(value: PreTokenizer) = apply { preTokenizer = value }
+
         /** A post processor has the responsibility to post process an encoded output of the Tokenizer. It adds any special tokens that a language model would require */
         fun processors(value: List<PostProcessorWrapper>) = apply { processors = value }
+
         /** A decoder changes the raw tokens into its more readable form */
         fun decoders(value: List<DecoderWrapper>) = apply { decoders = value }
+
         /** Truncation shortens input sequences that exceed a specified max length. This is crucial because most models have a fixed maximum input size */
         fun truncation(value: TruncationParams) = apply { truncation = value }
+
         /** If [truncation] takes care of cases when an input sequence exceeds a max length, padding takes care when the input sequence is shorter */
         fun padding(value: PaddingParams) = apply { padding = value }
+
         /**
          * Builds the final tokenizer
          * @throws [IllegalArgumentException]
@@ -79,7 +93,7 @@ class Tokenizer: ForeignInstance {
          * @throws [TokenizerTrainingException]
          * @throws [TokenizerSaveException]
          *
-         * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc).
+         * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc.).
          *
          * This indicates an issue with the library, please open an issue at https://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin
          */
@@ -96,16 +110,17 @@ class Tokenizer: ForeignInstance {
                 model = model,
                 trainer = trainer,
                 pretty = pretty,
-                normalizer = normalizer?.let { getAddress(it.instancePtr) },
-                pre_tokenizer = preTokenizer?.let { getAddress(it.instancePtr) },
+                normalizer = normalizer?.let { getAddress(getInstancePtr(it)) },
+                pre_tokenizer = preTokenizer?.let { getAddress(getInstancePtr(it)) },
                 processor = processors?.let { ProcessorWrapperParams(params = it) },
                 decoder = decoders?.let { DecoderWrapperParams(params = it) },
-                truncation = truncation?.let { it },
-                padding = padding?.let { it }
+                truncation = truncation,
+                padding = padding
             )
             return Tokenizer(tokenizerFromTrain(trainingParams))
         }
     }
+
     /**
      * Decodes a collection of token ids'
      * @param ids The tokens ids'
@@ -113,7 +128,7 @@ class Tokenizer: ForeignInstance {
      * @return The string result of the decoding
      * @throws [TokenizerDecodingException]
      *
-     * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc).
+     * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc.).
      *
      * This indicates an issue with the library, please open an issue at https://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin
      */
@@ -124,6 +139,7 @@ class Tokenizer: ForeignInstance {
     ): String {
         return decode(instancePtr, DecodeParams(ids, skipSpecialTokens)).decoded
     }
+
     /**
      * Encodes a string into the corresponding token ids'
      * @param input The string to encode
@@ -142,7 +158,7 @@ class Tokenizer: ForeignInstance {
      * @return The Encodings with the contents as specified by the parameters
      * @throws [TokenizerEncodingException]
      *
-     * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc).
+     * It's possible for this method to throw other types of exceptions like ([NullPointerException], [IllegalStateException], etc.).
      *
      * This indicates an issue with the library, please open an issue at https://github.com/IgnaciodelaTorreArias/tokenizers-huggingface-kotlin
      */
@@ -176,10 +192,12 @@ class Tokenizer: ForeignInstance {
         )
         return encode(instancePtr, encodeParams).encodings
     }
+
     /** Set the added vocab’s splitting scheme */
     fun setEncodeSpecialTokens(value: Boolean) {
         setEncodeSpecialTokens(instancePtr, SetEncodeSpecialTokensParams(value))
     }
+
     /**
      * Add the given tokens to the added vocabulary
      * @param tokens Tokens to be added to the vocabulary

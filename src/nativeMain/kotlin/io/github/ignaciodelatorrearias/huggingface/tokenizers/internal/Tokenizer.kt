@@ -1,66 +1,52 @@
 package io.github.ignaciodelatorrearias.huggingface.tokenizers.internal
 
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.*
+import io.github.ignaciodelatorrearias.ferrusnexus.NativePointer
 import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.tokenizer.*
 
-import kotlinx.cinterop.*
-
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun tokenizerFromFile(tokenizerFromFile: TokenizerFromFile): NativePointer {
-    return NativePointer(createNewArgsResult(
+internal actual fun tokenizerFromFile(tokenizerFromFile: TokenizerFromFile): NativePointer =
+    libTokenizer.createNewArgsResult(
         tokenizerFromFile,
-            ::lib_tokenizers_tokenizer_from_file as CreateNewArgsResultType
-    ))
-}
+        "lib_tokenizers_tokenizer_from_file"
+    )
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun encode(ptr: NativePointer?, encodeParams: EncodeParams): EncodeResult {
-    return methodArgsResult(
+internal actual fun encode(ptr: NativePointer?, encodeParams: EncodeParams): EncodeResult =
+    libTokenizer.methodArgsResult(
         ptr,
         encodeParams,
         EncodeResult.ADAPTER,
-        ::lib_tokenizers_encode as MethodArgsResultType
+        "lib_tokenizers_encode"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun decode(ptr: NativePointer?, decodeParams: DecodeParams): DecodeResult {
-    return methodArgsResult(
+internal actual fun decode(ptr: NativePointer?, decodeParams: DecodeParams): DecodeResult =
+    libTokenizer.methodArgsResult(
         ptr,
         decodeParams,
         DecodeResult.ADAPTER,
-        ::lib_tokenizers_decode as MethodArgsResultType
+        "lib_tokenizers_decode"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun setEncodeSpecialTokens(ptr: NativePointer?, setEncodeSpecialTokensParams: SetEncodeSpecialTokensParams) {
-    methodArgsResult(
+internal actual fun setEncodeSpecialTokens(
+    ptr: NativePointer?,
+    setEncodeSpecialTokensParams: SetEncodeSpecialTokensParams
+) =
+    libTokenizer.methodArgsResult(
         ptr,
         setEncodeSpecialTokensParams,
-        ::lib_tokenizers_set_encode_special_tokens as MethodArgsResultType
+        "lib_tokenizers_set_encode_special_tokens"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun addTokens(ptr: NativePointer?, addTokenParams: AddTokenParams) {
-    methodArgsResult(
+internal actual fun addTokens(ptr: NativePointer?, addTokenParams: AddTokenParams) =
+    libTokenizer.methodArgsResult(
         ptr,
         addTokenParams,
-        ::lib_tokenizers_add_tokens as MethodArgsResultType
+        "lib_tokenizers_add_tokens"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun tokenizerFromTrain(tokenizerFromTrain: TokenizerFromTrain): NativePointer {
-    return NativePointer(createNewArgsResult(
+internal actual fun tokenizerFromTrain(tokenizerFromTrain: TokenizerFromTrain): NativePointer =
+    libTokenizer.createNewArgsResult(
         tokenizerFromTrain,
-        ::lib_tokenizers_tokenizer_from_file as CreateNewArgsResultType
-    ))
-}
+        "lib_tokenizers_tokenizer_from_file"
+    )
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun freeTokenizer(ptr: NativePointer) {
-    val p: ULong = (ptr.ptr as COpaquePointer).toLong().toULong()
-    lib_tokenizers_free_tokenizer((ptr.ptr as COpaquePointer).reinterpret())
-}
+internal actual fun freeTokenizer(ptr: NativePointer) =
+    libTokenizer.freeInstance(ptr, "lib_tokenizers_free_tokenizer")

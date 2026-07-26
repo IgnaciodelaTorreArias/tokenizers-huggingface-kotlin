@@ -1,31 +1,23 @@
 package io.github.ignaciodelatorrearias.huggingface.tokenizers.internal
 
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_new_pipeline_string
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_get_splits
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_free_pipeline_string
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pipelinestring.*
+import io.github.ignaciodelatorrearias.ferrusnexus.NativePointer
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pipelinestring.PipelineStringParams
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pipelinestring.SplitParams
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.pipelinestring.SplitResult
 
-import kotlinx.cinterop.*
-
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun newPipelineString(pipelineStringParams: PipelineStringParams): NativePointer {
-    return NativePointer(createNewArgsResult(
+internal actual fun newPipelineString(pipelineStringParams: PipelineStringParams): NativePointer =
+    libTokenizer.createNewArgsResult(
         pipelineStringParams,
-        ::lib_tokenizers_new_pipeline_string as CreateNewArgsResultType
-    ))
-}
+        "lib_tokenizers_new_pipeline_string"
+    )
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun getSplit(ptr: NativePointer?, splitParams: SplitParams): SplitResult {
-    return methodArgsResult(
+internal actual fun getSplit(ptr: NativePointer?, splitParams: SplitParams): SplitResult =
+    libTokenizer.methodArgsResult(
         ptr,
         splitParams,
         SplitResult.ADAPTER,
-        ::lib_tokenizers_get_splits as MethodArgsResultType
+        "lib_tokenizers_get_splits"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun freePipelineString(ptr: NativePointer) {
-    lib_tokenizers_free_pipeline_string((ptr.ptr as COpaquePointer).reinterpret())
-}
+internal actual fun freePipelineString(ptr: NativePointer) =
+    libTokenizer.freeInstance(ptr, "lib_tokenizers_free_pipeline_string")

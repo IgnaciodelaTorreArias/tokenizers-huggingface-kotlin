@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "io.github.ignaciodelatorrearias"
-version = "0.0.231"
+version = "0.23.1"
 
 repositories {
     mavenCentral()
@@ -27,26 +27,19 @@ kotlin {
     mingwX64()
     linuxX64()
     linuxArm64()
-    macosArm64()
     applyDefaultHierarchyTemplate()
     targets.withType<KotlinNativeTarget>().configureEach {
         compilations.getByName("main") {
             cinterops {
-                val libTokenizers by creating {
-                    definitionFile.set(project.file("src/nativeInterop/cinterop/libtokenizers_proto.def"))
-                }
+                create("libtokenizers_proto")
             }
         }
     }
     sourceSets {
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation("com.squareup.wire:wire-runtime:6.4.0")
-            }
-        }
-        val jvmMain by getting {
-            dependencies {
-                implementation("com.fizzed:jne:4.11.0")
+                implementation("io.github.ignaciodelatorrearias:ferrus-nexus:0.0.1")
             }
         }
     }

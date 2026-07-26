@@ -1,30 +1,21 @@
 package io.github.ignaciodelatorrearias.huggingface.tokenizers.internal
 
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_new_normalizer_wrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_normalize
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.cinterop.lib_tokenizers_free_normalizer_wrapper
-import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.normalizers.*
+import io.github.ignaciodelatorrearias.ferrusnexus.NativePointer
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.normalizers.NormalizeParams
+import io.github.ignaciodelatorrearias.huggingface.tokenizers.internal.normalizers.NormalizerWrapper
 
-import kotlinx.cinterop.*
-
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun newNormalizerWrapper(normalizerWrapper: NormalizerWrapper): NativePointer {
-    return NativePointer(createNewArgsResult(
+internal actual fun newNormalizerWrapper(normalizerWrapper: NormalizerWrapper): NativePointer =
+    libTokenizer.createNewArgsResult(
         normalizerWrapper,
-        ::lib_tokenizers_new_normalizer_wrapper as CreateNewArgsResultType
-    ))
-}
+        "lib_tokenizers_new_normalizer_wrapper"
+    )
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun normalize(ptr: NativePointer?, normalizeParams: NormalizeParams) {
-    methodArgsResult(
+internal actual fun normalize(ptr: NativePointer?, normalizeParams: NormalizeParams) =
+    libTokenizer.methodArgsResult(
         ptr,
         normalizeParams,
-        ::lib_tokenizers_normalize as MethodArgsResultType
+        "lib_tokenizers_normalize"
     )
-}
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun freeNormalizerWrapper(ptr: NativePointer) {
-    lib_tokenizers_free_normalizer_wrapper((ptr.ptr as COpaquePointer).reinterpret())
-}
+internal actual fun freeNormalizerWrapper(ptr: NativePointer) =
+    libTokenizer.freeInstance(ptr, "lib_tokenizers_free_normalizer_wrapper")
